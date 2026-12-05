@@ -13,6 +13,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -41,7 +42,7 @@ class SchoolServiceTest {
         when(schoolRepository.save(any(School.class)))
                 .thenAnswer(invocation -> {
                     School school = invocation.getArgument(0);
-                    school.setId(1L);
+                    ReflectionTestUtils.setField(school, "id", 1L);
                     return school;
                 });
 
@@ -58,7 +59,7 @@ class SchoolServiceTest {
     void shouldGetSchoolById() {
 
         School school = new School();
-        school.setId(1L);
+        ReflectionTestUtils.setField(school, "id", 1L);
         school.setName("ABC School");
         school.setAddress("Madurai");
 
@@ -89,7 +90,7 @@ class SchoolServiceTest {
     @Test
     void shouldUpdateSchoolById() {
         School school = new School();
-        school.setId(1L);
+        ReflectionTestUtils.setField(school, "id", 1L);
         school.setName("ABCD School");
         school.setAddress("Chennai");
 
@@ -123,12 +124,12 @@ class SchoolServiceTest {
     void shouldGetAllSchools() {
 
         School first = new School();
-        first.setId(1L);
+        ReflectionTestUtils.setField(first, "id", 1L);
         first.setName("ABC School");
         first.setAddress("Madurai");
 
         School second = new School();
-        second.setId(2L);
+        ReflectionTestUtils.setField(second, "id", 1L);
         second.setName("XYZ School");
         second.setAddress("Chennai");
 
