@@ -21,6 +21,10 @@ public class School {
 
     private String phone;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "current_academic_year_id")
+    private AcademicYear currentAcademicYear;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -61,6 +65,14 @@ public class School {
 
     public void setPhone(String phone) {
         this.phone = phone;
+    }
+
+    public AcademicYear getCurrentAcademicYear() {
+        return currentAcademicYear;
+    }
+
+    public void setCurrentAcademicYear(AcademicYear currentAcademicYear) {
+        this.currentAcademicYear = currentAcademicYear;
     }
 
     public LocalDateTime getCreatedAt() {
