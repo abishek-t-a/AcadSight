@@ -1,4 +1,3 @@
-
 package com.acadsight.backend.repository;
 
 import com.acadsight.backend.entity.School;
