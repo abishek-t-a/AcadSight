@@ -5,7 +5,6 @@ import com.acadsight.backend.dto.SchoolResponse;
 import com.acadsight.backend.dto.UpdateSchoolRequest;
 import com.acadsight.backend.service.SchoolService;
 import jakarta.validation.Valid;
-import org.apache.coyote.Response;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
