@@ -2,7 +2,11 @@ package com.acadsight.backend.controller;
 
 import com.acadsight.backend.dto.CreateStudentEnrollmentRequest;
 import com.acadsight.backend.dto.StudentEnrollmentResponse;
+import com.acadsight.backend.dto.TransferEnrollmentRequest;
+import com.acadsight.backend.dto.UpdateEnrollmentStatusRequest;
+import com.acadsight.backend.entity.EnrollmentStatus;
 import com.acadsight.backend.service.StudentEnrollmentService;
+
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -32,14 +36,51 @@ public class StudentEnrollmentController {
         return ResponseEntity.created(location).body(response);
     }
 
+    @GetMapping("/enrollments/{enrollmentId}")
+    public ResponseEntity<StudentEnrollmentResponse> getEnrollmentById(
+            @PathVariable Long schoolId,
+            @PathVariable Long enrollmentId) {
+
+        return ResponseEntity.ok(enrollmentService.getEnrollmentById(schoolId, enrollmentId));
+    }
+
+    // ROSTER; optional ?status=ACTIVE|COMPLETED|WITHDRAWN
     @GetMapping("/sections/{classSectionId}/enrollments")
     public ResponseEntity<List<StudentEnrollmentResponse>> getEnrollmentsBySection(
             @PathVariable Long schoolId,
-            @PathVariable Long classSectionId) {
+            @PathVariable Long classSectionId,
+            @RequestParam(required = false) EnrollmentStatus status) {
 
-        List<StudentEnrollmentResponse> response =
-                enrollmentService.getEnrollmentsBySection(schoolId, classSectionId);
+        return ResponseEntity.ok(
+                enrollmentService.getEnrollmentsBySection(schoolId, classSectionId, status));
+    }
 
-        return ResponseEntity.ok(response);
+    // STUDENT ENROLLMENT HISTORY
+    @GetMapping("/students/{studentId}/enrollments")
+    public ResponseEntity<List<StudentEnrollmentResponse>> getEnrollmentsByStudent(
+            @PathVariable Long schoolId,
+            @PathVariable Long studentId) {
+
+        return ResponseEntity.ok(enrollmentService.getEnrollmentsByStudent(schoolId, studentId));
+    }
+
+    // SAME-YEAR SECTION TRANSFER
+    @PutMapping("/enrollments/{enrollmentId}/section")
+    public ResponseEntity<StudentEnrollmentResponse> transferSection(
+            @PathVariable Long schoolId,
+            @PathVariable Long enrollmentId,
+            @Valid @RequestBody TransferEnrollmentRequest request) {
+
+        return ResponseEntity.ok(enrollmentService.transferSection(schoolId, enrollmentId, request));
+    }
+
+    // STATUS UPDATE (withdraw / complete / reinstate)
+    @PutMapping("/enrollments/{enrollmentId}/status")
+    public ResponseEntity<StudentEnrollmentResponse> updateStatus(
+            @PathVariable Long schoolId,
+            @PathVariable Long enrollmentId,
+            @Valid @RequestBody UpdateEnrollmentStatusRequest request) {
+
+        return ResponseEntity.ok(enrollmentService.updateStatus(schoolId, enrollmentId, request));
     }
 }

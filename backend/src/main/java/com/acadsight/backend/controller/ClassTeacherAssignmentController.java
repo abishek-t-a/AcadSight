@@ -1,16 +1,23 @@
 package com.acadsight.backend.controller;
 
 import com.acadsight.backend.dto.ClassTeacherAssignmentResponse;
+import com.acadsight.backend.dto.CorrectAssignmentRequest;
 import com.acadsight.backend.dto.CreateClassTeacherAssignmentRequest;
+import com.acadsight.backend.dto.EndAssignmentRequest;
+import com.acadsight.backend.dto.ReassignAssignmentRequest;
 import com.acadsight.backend.service.ClassTeacherAssignmentService;
+
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
+import java.time.LocalDate;
+import java.util.List;
 
 @RestController
-@RequestMapping("/api/schools/{schoolId}/class-teacher-assignments")
+@RequestMapping("/api/schools/{schoolId}")
 public class ClassTeacherAssignmentController {
 
     private final ClassTeacherAssignmentService assignmentService;
@@ -19,29 +26,89 @@ public class ClassTeacherAssignmentController {
         this.assignmentService = assignmentService;
     }
 
-    @PostMapping
-    public ResponseEntity<ClassTeacherAssignmentResponse> assignClassTeacher(
+    // ASSIGN
+    @PostMapping("/class-teacher-assignments")
+    public ResponseEntity<ClassTeacherAssignmentResponse> createAssignment(
             @PathVariable Long schoolId,
             @Valid @RequestBody CreateClassTeacherAssignmentRequest request) {
 
-        ClassTeacherAssignmentResponse response =
-                assignmentService.assignClassTeacher(schoolId, request);
-
-        URI location = URI.create(
-                "/api/schools/" + schoolId + "/class-teacher-assignments/" + response.getId()
-        );
-
-        return ResponseEntity.created(location).body(response);
+        ClassTeacherAssignmentResponse response = assignmentService.createAssignment(schoolId, request);
+        return ResponseEntity.created(location(schoolId, response.getId())).body(response);
     }
 
-    @GetMapping("/sections/{classSectionId}")
-    public ResponseEntity<ClassTeacherAssignmentResponse> getClassTeacherBySection(
+    // REASSIGN (keeps the old row as history)
+    @PostMapping("/class-teacher-assignments/{assignmentId}/reassign")
+    public ResponseEntity<ClassTeacherAssignmentResponse> reassign(
+            @PathVariable Long schoolId,
+            @PathVariable Long assignmentId,
+            @Valid @RequestBody ReassignAssignmentRequest request) {
+
+        ClassTeacherAssignmentResponse response = assignmentService.reassign(schoolId, assignmentId, request);
+        return ResponseEntity.created(location(schoolId, response.getId())).body(response);
+    }
+
+    // END
+    @PostMapping("/class-teacher-assignments/{assignmentId}/end")
+    public ResponseEntity<ClassTeacherAssignmentResponse> endAssignment(
+            @PathVariable Long schoolId,
+            @PathVariable Long assignmentId,
+            @Valid @RequestBody EndAssignmentRequest request) {
+
+        return ResponseEntity.ok(assignmentService.endAssignment(schoolId, assignmentId, request));
+    }
+
+    // CORRECT
+    @PutMapping("/class-teacher-assignments/{assignmentId}")
+    public ResponseEntity<ClassTeacherAssignmentResponse> correctAssignment(
+            @PathVariable Long schoolId,
+            @PathVariable Long assignmentId,
+            @Valid @RequestBody CorrectAssignmentRequest request) {
+
+        return ResponseEntity.ok(assignmentService.correctAssignment(schoolId, assignmentId, request));
+    }
+
+    // GET BY ID
+    @GetMapping("/class-teacher-assignments/{assignmentId}")
+    public ResponseEntity<ClassTeacherAssignmentResponse> getAssignmentById(
+            @PathVariable Long schoolId,
+            @PathVariable Long assignmentId) {
+
+        return ResponseEntity.ok(assignmentService.getAssignmentById(schoolId, assignmentId));
+    }
+
+    // CURRENT (or as-of) ASSIGNMENTS OF A SECTION
+    @GetMapping("/sections/{classSectionId}/class-teacher-assignments")
+    public ResponseEntity<List<ClassTeacherAssignmentResponse>> getBySection(
+            @PathVariable Long schoolId,
+            @PathVariable Long classSectionId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf) {
+
+        return ResponseEntity.ok(assignmentService.getBySection(schoolId, classSectionId, asOf));
+    }
+
+    // FULL HISTORY OF A SECTION
+    @GetMapping("/sections/{classSectionId}/class-teacher-assignments/history")
+    public ResponseEntity<List<ClassTeacherAssignmentResponse>> getHistoryBySection(
             @PathVariable Long schoolId,
             @PathVariable Long classSectionId) {
 
-        ClassTeacherAssignmentResponse response =
-                assignmentService.getClassTeacherBySection(schoolId, classSectionId);
+        return ResponseEntity.ok(assignmentService.getHistoryBySection(schoolId, classSectionId));
+    }
 
-        return ResponseEntity.ok(response);
+    // ASSIGNMENTS OF A TEACHER (history unless asOf is given)
+    @GetMapping("/teachers/{teacherId}/class-teacher-assignments")
+    public ResponseEntity<List<ClassTeacherAssignmentResponse>> getByTeacher(
+            @PathVariable Long schoolId,
+            @PathVariable Long teacherId,
+            @RequestParam(required = false) Long classSectionId,
+            @RequestParam(required = false) Long academicYearId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf) {
+
+        return ResponseEntity.ok(assignmentService.getByTeacher(
+                schoolId, teacherId, classSectionId, academicYearId, asOf));
+    }
+
+    private URI location(Long schoolId, Long id) {
+        return URI.create("/api/schools/" + schoolId + "/class-teacher-assignments/" + id);
     }
 }

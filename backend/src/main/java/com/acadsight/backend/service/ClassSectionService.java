@@ -11,9 +11,11 @@ import com.acadsight.backend.repository.AcademicYearRepository;
 import com.acadsight.backend.repository.ClassSectionRepository;
 import com.acadsight.backend.repository.SchoolClassRepository;
 import com.acadsight.backend.repository.SchoolRepository;
+import com.acadsight.backend.util.NaturalOrderComparator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -45,21 +47,9 @@ public class ClassSectionService {
             throw new ResourceNotFoundException("School not found with ID: " + schoolId);
         }
 
-        SchoolClass schoolClass = schoolClassRepository.findById(classId)
-                .orElseThrow(() -> new ResourceNotFoundException("Class not found with ID: " + classId));
+        SchoolClass schoolClass = findClass(schoolId, classId);
 
-        if (!schoolClass.getSchool().getId().equals(schoolId)) {
-            throw new ResourceNotFoundException("Class not found for the specified school.");
-        }
-
-        AcademicYear academicYear = academicYearRepository.findById(request.getAcademicYearId())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Academic year not found with ID: " + request.getAcademicYearId()
-                ));
-
-        if (!academicYear.getSchool().getId().equals(schoolId)) {
-            throw new ResourceNotFoundException("Academic year not found for the specified school.");
-        }
+        AcademicYear academicYear = findAcademicYear(schoolId, request.getAcademicYearId());
 
         String sectionName = request.getName().trim();
 
@@ -93,27 +83,44 @@ public class ClassSectionService {
             throw new ResourceNotFoundException("School not found with ID: " + schoolId);
         }
 
-        SchoolClass schoolClass = schoolClassRepository.findById(classId)
-                .orElseThrow(() -> new ResourceNotFoundException("Class not found with ID: " + classId));
+        SchoolClass schoolClass = findClass(schoolId, classId);
 
-        if (!schoolClass.getSchool().getId().equals(schoolId)) {
-            throw new ResourceNotFoundException("Class not found for the specified school.");
+        findAcademicYear(schoolId, academicYearId);
+
+        return classSectionRepository
+                .findAllBySchoolClass_IdAndAcademicYear_Id(classId, academicYearId)
+                .stream()
+                .sorted(Comparator.comparing(ClassSection::getName, NaturalOrderComparator.INSTANCE))
+                .map(this::convertToResponse)
+                .toList();
+    }
+
+    // GET SECTION BY ID
+    @Transactional(readOnly = true)
+    public ClassSectionResponse getSectionById(Long schoolId, Long classId, Long sectionId) {
+
+        if (!schoolRepository.existsById(schoolId)) {
+            throw new ResourceNotFoundException("School not found with ID: " + schoolId);
         }
 
-        AcademicYear academicYear = academicYearRepository.findById(academicYearId)
+        ClassSection classSection = classSectionRepository
+                .findByIdAndSchoolClass_School_Id(sectionId, schoolId)
+                .filter(section -> section.getSchoolClass().getId().equals(classId))
+                .orElseThrow(() -> new ResourceNotFoundException("Section not found with ID: " + sectionId));
+
+        return convertToResponse(classSection);
+    }
+
+    private SchoolClass findClass(Long schoolId, Long classId) {
+        return schoolClassRepository.findByIdAndSchool_Id(classId, schoolId)
+                .orElseThrow(() -> new ResourceNotFoundException("Class not found with ID: " + classId));
+    }
+
+    private AcademicYear findAcademicYear(Long schoolId, Long academicYearId) {
+        return academicYearRepository.findByIdAndSchool_Id(academicYearId, schoolId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Academic year not found with ID: " + academicYearId
                 ));
-
-        if (!academicYear.getSchool().getId().equals(schoolId)) {
-            throw new ResourceNotFoundException("Academic year not found for the specified school.");
-        }
-
-        return classSectionRepository
-                .findAllBySchoolClass_IdAndAcademicYear_IdOrderByNameAsc(classId, academicYearId)
-                .stream()
-                .map(this::convertToResponse)
-                .toList();
     }
 
     // ENTITY TO RESPONSE DTO
@@ -122,6 +129,7 @@ public class ClassSectionService {
         response.setId(classSection.getId());
         response.setSchoolId(classSection.getSchoolClass().getSchool().getId());
         response.setSchoolClassId(classSection.getSchoolClass().getId());
+        response.setSchoolClassName(classSection.getSchoolClass().getName());
         response.setAcademicYearId(classSection.getAcademicYear().getId());
         response.setName(classSection.getName());
         return response;

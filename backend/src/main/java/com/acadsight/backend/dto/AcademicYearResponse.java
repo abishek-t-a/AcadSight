@@ -12,6 +12,7 @@ public class AcademicYearResponse {
     private LocalDate startDate;
     private LocalDate endDate;
     private LocalDateTime createdAt;
+    private boolean current;
 
     public AcademicYearResponse() {
     }
@@ -70,5 +71,13 @@ public class AcademicYearResponse {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public boolean isCurrent() {
+        return current;
+    }
+
+    public void setCurrent(boolean current) {
+        this.current = current;
     }
 }

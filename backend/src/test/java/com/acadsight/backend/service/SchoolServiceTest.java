@@ -100,7 +100,9 @@ class SchoolServiceTest {
         request.setContactEmail("xyz@gmail.com");
         request.setPhone("9876543210");
 
-        LocalDateTime originalCreatedAt = school.getCreatedAt();
+        // A fixed, known value so the assertion below compares against something real.
+        LocalDateTime originalCreatedAt = LocalDateTime.of(2026, 1, 15, 9, 30);
+        ReflectionTestUtils.setField(school, "createdAt", originalCreatedAt);
 
         when(schoolRepository.findById(1L))
                 .thenReturn(java.util.Optional.of(school));
@@ -115,6 +117,8 @@ class SchoolServiceTest {
         assertThat(response.getAddress()).isEqualTo("Madurai");
         assertThat(response.getContactEmail()).isEqualTo("xyz@gmail.com");
         assertThat(response.getCreatedAt()).isEqualTo(originalCreatedAt);
+        assertThat(school.getName()).isEqualTo("XYZ School");
+        assertThat(school.getCreatedAt()).isEqualTo(originalCreatedAt);
 
         verify(schoolRepository).findById(1L);
         verify(schoolRepository).save(school);
@@ -129,7 +133,7 @@ class SchoolServiceTest {
         first.setAddress("Madurai");
 
         School second = new School();
-        ReflectionTestUtils.setField(second, "id", 1L);
+        ReflectionTestUtils.setField(second, "id", 2L);
         second.setName("XYZ School");
         second.setAddress("Chennai");
 
@@ -141,8 +145,8 @@ class SchoolServiceTest {
         assertThat(responses).hasSize(2);
 
         assertThat(responses)
-                .extracting(SchoolResponse::getName)
-                .containsExactly("ABC School", "XYZ School");
+                .extracting(SchoolResponse::getId, SchoolResponse::getName)
+                .containsExactly(tuple(1L, "ABC School"), tuple(2L, "XYZ School"));
 
         verify(schoolRepository).findAll();
     }

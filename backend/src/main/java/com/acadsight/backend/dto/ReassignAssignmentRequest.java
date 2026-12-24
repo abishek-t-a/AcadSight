@@ -1,0 +1,21 @@
+package com.acadsight.backend.dto;
+
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import java.time.LocalDate;
+
+public class ReassignAssignmentRequest {
+
+    @NotNull(message = "Teacher profile ID is required")
+    @Positive(message = "Teacher profile ID must be positive")
+    private Long teacherProfileId;
+
+    @NotNull(message = "Start date is required")
+    private LocalDate startDate;
+
+    public Long getTeacherProfileId() { return teacherProfileId; }
+    public void setTeacherProfileId(Long teacherProfileId) { this.teacherProfileId = teacherProfileId; }
+
+    public LocalDate getStartDate() { return startDate; }
+    public void setStartDate(LocalDate startDate) { this.startDate = startDate; }
+}

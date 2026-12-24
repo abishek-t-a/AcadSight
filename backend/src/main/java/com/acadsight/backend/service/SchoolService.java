@@ -7,10 +7,12 @@ import com.acadsight.backend.entity.School;
 import com.acadsight.backend.exception.ResourceNotFoundException;
 import com.acadsight.backend.repository.SchoolRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
+@Transactional
 public class SchoolService {
 
     private final SchoolRepository schoolRepository;
@@ -34,6 +36,7 @@ public class SchoolService {
     }
 
     // READ ALL
+    @Transactional(readOnly = true)
     public List<SchoolResponse> getAllSchools() {
 
         return schoolRepository.findAll()
@@ -43,6 +46,7 @@ public class SchoolService {
     }
 
     // READ BY ID
+    @Transactional(readOnly = true)
     public SchoolResponse getSchoolById(Long id) {
         School school = schoolRepository.findById(id)
                 .orElseThrow(() ->

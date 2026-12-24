@@ -37,6 +37,15 @@ public class ClassSectionController {
         return ResponseEntity.created(location).body(response);
     }
 
+    @GetMapping("/{sectionId}")
+    public ResponseEntity<ClassSectionResponse> getSectionById(
+            @PathVariable Long schoolId,
+            @PathVariable Long classId,
+            @PathVariable Long sectionId) {
+
+        return ResponseEntity.ok(classSectionService.getSectionById(schoolId, classId, sectionId));
+    }
+
     @GetMapping
     public ResponseEntity<List<ClassSectionResponse>> getSectionsByClass(
             @PathVariable Long schoolId,

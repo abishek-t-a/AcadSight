@@ -59,6 +59,15 @@ public class AcademicYearController {
         return ResponseEntity.ok(response);
     }
 
+    // GET ACADEMIC YEAR BY ID
+    @GetMapping("/{academicYearId}")
+    public ResponseEntity<AcademicYearResponse> getAcademicYearById(
+            @PathVariable Long schoolId,
+            @PathVariable Long academicYearId) {
+
+        return ResponseEntity.ok(academicYearService.getAcademicYearById(schoolId, academicYearId));
+    }
+
     // ACTIVATE AN ACADEMIC YEAR
     @PutMapping("/{academicYearId}/activate")
     public ResponseEntity<AcademicYearResponse> setCurrentAcademicYear(

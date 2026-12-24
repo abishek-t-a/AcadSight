@@ -8,9 +8,11 @@ import com.acadsight.backend.exception.DuplicateResourceException;
 import com.acadsight.backend.exception.ResourceNotFoundException;
 import com.acadsight.backend.repository.SchoolClassRepository;
 import com.acadsight.backend.repository.SchoolRepository;
+import com.acadsight.backend.util.NaturalOrderComparator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -74,8 +76,9 @@ public class SchoolClassService {
         }
 
         return schoolClassRepository
-                .findAllBySchool_IdOrderByNameAsc(schoolId)
+                .findAllBySchool_Id(schoolId)
                 .stream()
+                .sorted(Comparator.comparing(SchoolClass::getName, NaturalOrderComparator.INSTANCE))
                 .map(this::convertToResponse)
                 .toList();
     }
@@ -92,18 +95,12 @@ public class SchoolClassService {
             );
         }
 
-        SchoolClass schoolClass = schoolClassRepository.findById(classId)
+        SchoolClass schoolClass = schoolClassRepository.findByIdAndSchool_Id(classId, schoolId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
                                 "Class not found with ID: " + classId
                         )
                 );
-
-        if (!schoolClass.getSchool().getId().equals(schoolId)) {
-            throw new ResourceNotFoundException(
-                    "Class not found for the specified school."
-            );
-        }
 
         return convertToResponse(schoolClass);
     }

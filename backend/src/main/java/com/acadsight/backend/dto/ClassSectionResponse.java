@@ -5,6 +5,7 @@ public class ClassSectionResponse {
     private Long id;
     private Long schoolId;
     private Long schoolClassId;
+    private String schoolClassName;
     private Long academicYearId;
     private String name;
 
@@ -16,6 +17,9 @@ public class ClassSectionResponse {
 
     public Long getSchoolClassId() { return schoolClassId; }
     public void setSchoolClassId(Long schoolClassId) { this.schoolClassId = schoolClassId; }
+
+    public String getSchoolClassName() { return schoolClassName; }
+    public void setSchoolClassName(String schoolClassName) { this.schoolClassName = schoolClassName; }
 
     public Long getAcademicYearId() { return academicYearId; }
     public void setAcademicYearId(Long academicYearId) { this.academicYearId = academicYearId; }

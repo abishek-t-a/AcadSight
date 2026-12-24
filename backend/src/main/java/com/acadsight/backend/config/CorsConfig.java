@@ -1,4 +1,3 @@
-
 package com.acadsight.backend.config;
 
 import org.springframework.context.annotation.Configuration;

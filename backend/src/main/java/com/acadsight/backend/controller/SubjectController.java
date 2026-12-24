@@ -32,6 +32,14 @@ public class SubjectController {
         return ResponseEntity.created(location).body(response);
     }
 
+    @GetMapping("/{subjectId}")
+    public ResponseEntity<SubjectResponse> getSubjectById(
+            @PathVariable Long schoolId,
+            @PathVariable Long subjectId) {
+
+        return ResponseEntity.ok(subjectService.getSubjectById(schoolId, subjectId));
+    }
+
     @GetMapping
     public ResponseEntity<List<SubjectResponse>> getSubjectsBySchool(@PathVariable Long schoolId) {
 

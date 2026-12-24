@@ -28,6 +28,12 @@ public class School {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    // Optimistic locking: concurrent updates (e.g. a school edit racing an
+    // academic-year activation) fail instead of silently overwriting each other.
+    @Version
+    @Column(nullable = false)
+    private Long version;
+
     public School() {
     }
 

@@ -64,6 +64,20 @@ public class SubjectService {
                 .toList();
     }
 
+    // GET SUBJECT BY ID
+    @Transactional(readOnly = true)
+    public SubjectResponse getSubjectById(Long schoolId, Long subjectId) {
+
+        if (!schoolRepository.existsById(schoolId)) {
+            throw new ResourceNotFoundException("School not found with ID: " + schoolId);
+        }
+
+        Subject subject = subjectRepository.findByIdAndSchool_Id(subjectId, schoolId)
+                .orElseThrow(() -> new ResourceNotFoundException("Subject not found with ID: " + subjectId));
+
+        return convertToResponse(subject);
+    }
+
     // ENTITY TO RESPONSE DTO
     private SubjectResponse convertToResponse(Subject subject) {
         SubjectResponse response = new SubjectResponse();
