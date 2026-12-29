@@ -66,3 +66,15 @@ between tests. Never point it at `acadsight`.
 
 `docs/db/constraint-checks.sql` is a plain-SQL script that exercises every new constraint (40 checks) against a
 database that has V1+V2 applied; run it on a scratch database only.
+
+## E. V3–V5 (authentication, account security, history)
+
+| Migration | Change |
+|---|---|
+| V3 `spring_session` | `spring_session`, `spring_session_attributes` and indexes. Flyway owns them; `spring.session.jdbc.initialize-schema=never`. |
+| V4 `account_security` | `users.must_change_password` (default TRUE, so every existing account must change its password), `users.security_version`, `users.version`, `student_enrollments.version`, trigger rejecting STUDENT together with ADMIN/TEACHER, table `account_audit`. |
+| V5 `history_and_tenant_guards` | Table `enrollment_section_transfers` (+ composite foreign keys and index), triggers rejecting cross-school links on sections, enrollments and both assignment tables. |
+
+V4 and V5 stop with an error if existing rows already violate the new rules; nothing is deleted.
+Check an upgraded database with `docs/db/new-guard-checks.sql`. To start over on a
+development database only: `docs/db/reset-dev-database.sql`.

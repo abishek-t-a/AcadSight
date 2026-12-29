@@ -46,4 +46,11 @@ public interface TeacherAssignmentRepository extends JpaRepository<TeacherAssign
     @Query("select distinct ta.teacher.id from TeacherAssignment ta where ta.teacher.school.id = :schoolId "
             + "and ta.startDate <= :date and (ta.endDate is null or ta.endDate >= :date)")
     List<Long> findTeacherIdsWithAssignmentActiveOn(@Param("schoolId") Long schoolId, @Param("date") LocalDate date);
+
+    // Teacher access to students: an assignment in force today, in the school's current academic year.
+    @Query("select count(a) from TeacherAssignment a where a.teacher.id = :teacherId and a.classSection.id = :sectionId "
+            + "and a.classSection.academicYear.id = a.classSection.schoolClass.school.currentAcademicYear.id "
+            + "and a.startDate <= :date and (a.endDate is null or a.endDate >= :date)")
+    long countActiveInCurrentYear(@Param("teacherId") Long teacherId, @Param("sectionId") Long sectionId,
+                                  @Param("date") LocalDate date);
 }

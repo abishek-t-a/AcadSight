@@ -1,5 +1,10 @@
 package com.acadsight.backend.service;
 
+import com.acadsight.backend.dto.SectionTransferResponse;
+import com.acadsight.backend.entity.AcademicYear;
+import com.acadsight.backend.entity.EnrollmentSectionTransfer;
+import com.acadsight.backend.repository.EnrollmentSectionTransferRepository;
+import com.acadsight.backend.security.CurrentUser;
 import com.acadsight.backend.dto.CreateStudentEnrollmentRequest;
 import com.acadsight.backend.dto.StudentEnrollmentResponse;
 import com.acadsight.backend.dto.TransferEnrollmentRequest;
@@ -19,17 +24,17 @@ import com.acadsight.backend.util.NaturalOrderComparator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 
 /**
  * Enrollment lifecycle. One enrollment per student per academic year.
  *
- * A same-year section transfer updates the enrollment row IN PLACE (the row id is
- * kept) and does not record which section the student used to be in. Anything that
- * needs "which section was the student in on date X" (section analytics, attendance)
- * must therefore not be derived from the enrollment's current section; see
- * docs/FUTURE_COMPATIBILITY.md.
+ * A same-year section transfer updates the enrollment row in place and appends a row
+ * to enrollment_section_transfers. "Which section was the student in on date X" must
+ * be answered from that history, not from the current section.
  */
 @Service
 public class StudentEnrollmentService {
@@ -38,12 +43,18 @@ public class StudentEnrollmentService {
     private final StudentProfileRepository studentProfileRepository;
     private final ClassSectionRepository classSectionRepository;
     private final SchoolRepository schoolRepository;
+    private final EnrollmentSectionTransferRepository transferRepository;
+    private final Clock clock;
 
     public StudentEnrollmentService(
             StudentEnrollmentRepository enrollmentRepository,
             StudentProfileRepository studentProfileRepository,
             ClassSectionRepository classSectionRepository,
-            SchoolRepository schoolRepository) {
+            SchoolRepository schoolRepository,
+            EnrollmentSectionTransferRepository transferRepository,
+            Clock clock) {
+        this.transferRepository = transferRepository;
+        this.clock = clock;
         this.enrollmentRepository = enrollmentRepository;
         this.studentProfileRepository = studentProfileRepository;
         this.classSectionRepository = classSectionRepository;
@@ -151,10 +162,50 @@ public class StudentEnrollmentService {
         String rollNumber = request.getRollNumber().trim();
         checkRollNumberFree(target.getId(), rollNumber, enrollment.getId());
 
+        // recorded before the row changes, so it captures the previous section and roll number
+        transferRepository.save(new EnrollmentSectionTransfer(enrollment, target, rollNumber,
+                effectiveDate(enrollment, request.getEffectiveDate()), CurrentUser.idOrNull()));
+
         enrollment.setClassSection(target);
         enrollment.setRollNumber(rollNumber);
         enrollmentRepository.saveAndFlush(enrollment);
         return convertToResponse(enrollment);
+    }
+
+    // SECTION CHANGES OF ONE ENROLLMENT, oldest first
+    @Transactional(readOnly = true)
+    public List<SectionTransferResponse> getTransfers(Long schoolId, Long enrollmentId) {
+        checkSchool(schoolId);
+        findEnrollment(schoolId, enrollmentId);
+        return transferRepository.findAllByEnrollment_IdOrderByEffectiveDateAscIdAsc(enrollmentId).stream()
+                .map(t -> new SectionTransferResponse(t.getId(), t.getAcademicYearId(),
+                        t.getFromSection().getId(), t.getFromSection().getName(),
+                        t.getToSection().getId(), t.getToSection().getName(),
+                        t.getFromRollNumber(), t.getToRollNumber(), t.getEffectiveDate(),
+                        t.getTransferredByUserId(), t.getRecordedAt()))
+                .toList();
+    }
+
+    // Defaults to today, kept inside the academic year. Future changes are not scheduled.
+    private LocalDate effectiveDate(StudentEnrollment enrollment, LocalDate requested) {
+        AcademicYear year = enrollment.getAcademicYear();
+        LocalDate today = LocalDate.now(clock);
+        LocalDate latest = today.isBefore(year.getStartDate()) ? year.getStartDate()
+                : today.isAfter(year.getEndDate()) ? year.getEndDate() : today;
+        LocalDate date = (requested != null) ? requested : latest;
+
+        if (date.isBefore(year.getStartDate()) || date.isAfter(latest)) {
+            throw new InvalidRequestException(
+                    "The effective date must be within the academic year and not in the future.");
+        }
+        boolean beforeLastTransfer = transferRepository
+                .findFirstByEnrollment_IdOrderByEffectiveDateDescIdDesc(enrollment.getId())
+                .map(last -> date.isBefore(last.getEffectiveDate()))
+                .orElse(false);
+        if (beforeLastTransfer) {
+            throw new InvalidRequestException("The effective date is before the previous transfer.");
+        }
+        return date;
     }
 
     // UPDATE STATUS: ACTIVE -> COMPLETED/WITHDRAWN, and COMPLETED/WITHDRAWN -> ACTIVE (reinstate)

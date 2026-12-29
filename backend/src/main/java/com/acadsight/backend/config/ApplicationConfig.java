@@ -1,8 +1,8 @@
 package com.acadsight.backend.config;
 
+import com.acadsight.backend.security.NormalizingPasswordEncoder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Clock;
@@ -16,10 +16,8 @@ public class ApplicationConfig {
         return Clock.systemDefaultZone();
     }
 
-    // Only the password hashing primitive is used (spring-security-crypto);
-    // no authentication or endpoint security is introduced.
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        return NormalizingPasswordEncoder.create();
     }
 }

@@ -31,7 +31,7 @@ class DtoValidationTest {
         assertThat(invalidFields(r)).containsExactlyInAnyOrder("email", "password");
 
         r.setEmail("asha@example.com");
-        r.setPassword("a".repeat(73));
+        r.setPassword("a".repeat(129));
         assertThat(invalidFields(r)).containsExactly("password");
 
         r.setPassword("longenough");

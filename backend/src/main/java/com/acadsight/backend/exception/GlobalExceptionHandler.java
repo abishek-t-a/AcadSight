@@ -1,5 +1,8 @@
 package com.acadsight.backend.exception;
 
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
+import org.springframework.security.core.AuthenticationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.ConcurrencyFailureException;
@@ -116,6 +119,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         detail.setProperty("errors", errors);
 
         return ResponseEntity.badRequest().headers(headers).body(detail);
+    }
+
+    // Method-security denials surface inside MVC; without this they would become 500s.
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail handleAccessDenied(AccessDeniedException exception) {
+        return problem(HttpStatus.FORBIDDEN, "Forbidden", "You do not have permission to perform this action.");
+    }
+
+    // Unknown email, wrong password and inactive account are deliberately indistinguishable.
+    @ExceptionHandler(AuthenticationException.class)
+    public ProblemDetail handleAuthentication(AuthenticationException exception) {
+        if (exception instanceof InternalAuthenticationServiceException) {
+            return handleUnexpected(exception);
+        }
+        return problem(HttpStatus.UNAUTHORIZED, "Unauthorized", "Invalid email or password.");
     }
 
     // Last resort: log the details, return nothing internal.

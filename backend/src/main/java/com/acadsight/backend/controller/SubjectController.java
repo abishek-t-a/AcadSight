@@ -4,6 +4,7 @@ import com.acadsight.backend.dto.CreateSubjectRequest;
 import com.acadsight.backend.dto.SubjectResponse;
 import com.acadsight.backend.service.SubjectService;
 import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,6 +22,7 @@ public class SubjectController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<SubjectResponse> createSubject(
             @PathVariable Long schoolId,
             @Valid @RequestBody CreateSubjectRequest request) {
@@ -33,6 +35,7 @@ public class SubjectController {
     }
 
     @GetMapping("/{subjectId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
     public ResponseEntity<SubjectResponse> getSubjectById(
             @PathVariable Long schoolId,
             @PathVariable Long subjectId) {
@@ -41,6 +44,7 @@ public class SubjectController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
     public ResponseEntity<List<SubjectResponse>> getSubjectsBySchool(@PathVariable Long schoolId) {
 
         List<SubjectResponse> response = subjectService.getSubjectsBySchool(schoolId);

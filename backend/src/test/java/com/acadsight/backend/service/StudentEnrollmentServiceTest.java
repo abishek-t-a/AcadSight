@@ -14,6 +14,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,6 +32,7 @@ class StudentEnrollmentServiceTest {
     @Mock StudentProfileRepository studentProfileRepository;
     @Mock ClassSectionRepository classSectionRepository;
     @Mock SchoolRepository schoolRepository;
+    @Mock com.acadsight.backend.repository.EnrollmentSectionTransferRepository transferRepository;
 
     private StudentEnrollmentService service;
     private School school;
@@ -41,7 +45,8 @@ class StudentEnrollmentServiceTest {
     @BeforeEach
     void setUp() {
         service = new StudentEnrollmentService(
-                enrollmentRepository, studentProfileRepository, classSectionRepository, schoolRepository);
+                enrollmentRepository, studentProfileRepository, classSectionRepository, schoolRepository,
+                transferRepository, Clock.fixed(Instant.parse("2026-08-10T00:00:00Z"), ZoneOffset.UTC));
         school = TestData.school(1L);
         year2026 = TestData.year(40L, school, 2026);
         year2027 = TestData.year(41L, school, 2027);

@@ -4,6 +4,7 @@ import com.acadsight.backend.dto.CreateSchoolClassRequest;
 import com.acadsight.backend.dto.SchoolClassResponse;
 import com.acadsight.backend.service.SchoolClassService;
 import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,6 +22,7 @@ public class SchoolClassController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<SchoolClassResponse> createSchoolClass(
             @PathVariable Long schoolId,
             @Valid @RequestBody CreateSchoolClassRequest request) {
@@ -36,6 +38,7 @@ public class SchoolClassController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
     public ResponseEntity<List<SchoolClassResponse>> getClassesBySchool(
             @PathVariable Long schoolId) {
 
@@ -46,6 +49,7 @@ public class SchoolClassController {
     }
 
     @GetMapping("/{classId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
     public ResponseEntity<SchoolClassResponse> getSchoolClassById(
             @PathVariable Long schoolId,
             @PathVariable Long classId) {

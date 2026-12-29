@@ -1,5 +1,6 @@
 package com.acadsight.backend.controller;
 
+import com.acadsight.backend.dto.TemporaryPasswordRequest;
 import com.acadsight.backend.dto.CreateTeacherRequest;
 import com.acadsight.backend.dto.TeacherResponse;
 import com.acadsight.backend.dto.UpdateActiveStatusRequest;
@@ -7,6 +8,7 @@ import com.acadsight.backend.dto.UpdateTeacherRequest;
 import com.acadsight.backend.service.TeacherService;
 
 import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -26,6 +28,7 @@ public class TeacherController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<TeacherResponse> createTeacher(
             @PathVariable Long schoolId,
             @Valid @RequestBody CreateTeacherRequest request) {
@@ -39,6 +42,7 @@ public class TeacherController {
 
     // active: filter by active flag; unassigned=true: only teachers with no assignment on asOf (default today)
     @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<TeacherResponse>> getTeachers(
             @PathVariable Long schoolId,
             @RequestParam(required = false) Boolean active,
@@ -49,6 +53,7 @@ public class TeacherController {
     }
 
     @GetMapping("/{teacherId}")
+    @PreAuthorize("@access.isAdmin() or @access.isTeacherSelf(#teacherId)")
     public ResponseEntity<TeacherResponse> getTeacherById(
             @PathVariable Long schoolId,
             @PathVariable Long teacherId) {
@@ -57,6 +62,7 @@ public class TeacherController {
     }
 
     @PutMapping("/{teacherId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<TeacherResponse> updateTeacher(
             @PathVariable Long schoolId,
             @PathVariable Long teacherId,
@@ -66,6 +72,7 @@ public class TeacherController {
     }
 
     @PutMapping("/{teacherId}/status")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<TeacherResponse> updateActiveStatus(
             @PathVariable Long schoolId,
             @PathVariable Long teacherId,
@@ -73,5 +80,16 @@ public class TeacherController {
 
         return ResponseEntity.ok(
                 teacherService.updateActiveStatus(schoolId, teacherId, request.getActive()));
+    }
+
+    @PostMapping("/{teacherId}/password")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> resetPassword(
+            @PathVariable Long schoolId,
+            @PathVariable Long teacherId,
+            @Valid @RequestBody TemporaryPasswordRequest request) {
+
+        teacherService.resetPassword(schoolId, teacherId, request.getTemporaryPassword());
+        return ResponseEntity.noContent().build();
     }
 }

@@ -43,4 +43,11 @@ public interface ClassTeacherAssignmentRepository extends JpaRepository<ClassTea
     @Query("select distinct cta.teacher.id from ClassTeacherAssignment cta where cta.teacher.school.id = :schoolId "
             + "and cta.startDate <= :date and (cta.endDate is null or cta.endDate >= :date)")
     List<Long> findTeacherIdsWithAssignmentActiveOn(@Param("schoolId") Long schoolId, @Param("date") LocalDate date);
+
+    // Teacher access to students: an assignment in force today, in the school's current academic year.
+    @Query("select count(a) from ClassTeacherAssignment a where a.teacher.id = :teacherId and a.classSection.id = :sectionId "
+            + "and a.classSection.academicYear.id = a.classSection.schoolClass.school.currentAcademicYear.id "
+            + "and a.startDate <= :date and (a.endDate is null or a.endDate >= :date)")
+    long countActiveInCurrentYear(@Param("teacherId") Long teacherId, @Param("sectionId") Long sectionId,
+                                  @Param("date") LocalDate date);
 }

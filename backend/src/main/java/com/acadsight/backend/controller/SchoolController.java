@@ -1,16 +1,17 @@
 package com.acadsight.backend.controller;
 
-import com.acadsight.backend.dto.CreateSchoolRequest;
 import com.acadsight.backend.dto.SchoolResponse;
 import com.acadsight.backend.dto.UpdateSchoolRequest;
+import com.acadsight.backend.security.CurrentUser;
 import com.acadsight.backend.service.SchoolService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.net.URI;
 import java.util.List;
 
+/** Schools are created only by the command-line bootstrap; there is no HTTP endpoint for it. */
 @RestController
 @RequestMapping("/api/schools")
 public class SchoolController {
@@ -21,36 +22,24 @@ public class SchoolController {
         this.schoolService = schoolService;
     }
 
-    @PostMapping
-    public ResponseEntity<SchoolResponse> createSchool(@Valid @RequestBody CreateSchoolRequest request) {
-        SchoolResponse response = schoolService.createSchool(request);
-
-        URI location = URI.create("/api/schools/" + response.getId());
-
-        return ResponseEntity.created(location).body(response);
-    }
-
+    // Only the caller's own school; the list shape is kept for existing clients.
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER', 'STUDENT')")
     public ResponseEntity<List<SchoolResponse>> getAllSchools() {
-        List<SchoolResponse> schools = schoolService.getAllSchools();
-
-        return ResponseEntity.ok(schools);
+        return ResponseEntity.ok(List.of(schoolService.getSchoolById(CurrentUser.require().getSchoolId())));
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<SchoolResponse> getSchoolById(@PathVariable Long id) {
-        SchoolResponse response = schoolService.getSchoolById(id);
-
-        return ResponseEntity.ok(response);
+    @GetMapping("/{schoolId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER', 'STUDENT')")
+    public ResponseEntity<SchoolResponse> getSchoolById(@PathVariable Long schoolId) {
+        return ResponseEntity.ok(schoolService.getSchoolById(schoolId));
     }
 
-    @PutMapping("/{id}")
+    @PutMapping("/{schoolId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<SchoolResponse> updateSchool(
-            @PathVariable Long id,
+            @PathVariable Long schoolId,
             @Valid @RequestBody UpdateSchoolRequest request) {
-
-        SchoolResponse response = schoolService.updateSchool(id, request);
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(schoolService.updateSchool(schoolId, request));
     }
 }

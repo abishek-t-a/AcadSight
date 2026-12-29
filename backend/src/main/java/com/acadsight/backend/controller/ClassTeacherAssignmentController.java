@@ -8,6 +8,7 @@ import com.acadsight.backend.dto.ReassignAssignmentRequest;
 import com.acadsight.backend.service.ClassTeacherAssignmentService;
 
 import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -28,6 +29,7 @@ public class ClassTeacherAssignmentController {
 
     // ASSIGN
     @PostMapping("/class-teacher-assignments")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ClassTeacherAssignmentResponse> createAssignment(
             @PathVariable Long schoolId,
             @Valid @RequestBody CreateClassTeacherAssignmentRequest request) {
@@ -38,6 +40,7 @@ public class ClassTeacherAssignmentController {
 
     // REASSIGN (keeps the old row as history)
     @PostMapping("/class-teacher-assignments/{assignmentId}/reassign")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ClassTeacherAssignmentResponse> reassign(
             @PathVariable Long schoolId,
             @PathVariable Long assignmentId,
@@ -49,6 +52,7 @@ public class ClassTeacherAssignmentController {
 
     // END
     @PostMapping("/class-teacher-assignments/{assignmentId}/end")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ClassTeacherAssignmentResponse> endAssignment(
             @PathVariable Long schoolId,
             @PathVariable Long assignmentId,
@@ -59,6 +63,7 @@ public class ClassTeacherAssignmentController {
 
     // CORRECT
     @PutMapping("/class-teacher-assignments/{assignmentId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ClassTeacherAssignmentResponse> correctAssignment(
             @PathVariable Long schoolId,
             @PathVariable Long assignmentId,
@@ -69,6 +74,7 @@ public class ClassTeacherAssignmentController {
 
     // GET BY ID
     @GetMapping("/class-teacher-assignments/{assignmentId}")
+    @PreAuthorize("@access.canViewClassAssignment(#assignmentId)")
     public ResponseEntity<ClassTeacherAssignmentResponse> getAssignmentById(
             @PathVariable Long schoolId,
             @PathVariable Long assignmentId) {
@@ -78,6 +84,7 @@ public class ClassTeacherAssignmentController {
 
     // CURRENT (or as-of) ASSIGNMENTS OF A SECTION
     @GetMapping("/sections/{classSectionId}/class-teacher-assignments")
+    @PreAuthorize("@access.canViewRoster(#classSectionId)")
     public ResponseEntity<List<ClassTeacherAssignmentResponse>> getBySection(
             @PathVariable Long schoolId,
             @PathVariable Long classSectionId,
@@ -88,6 +95,7 @@ public class ClassTeacherAssignmentController {
 
     // FULL HISTORY OF A SECTION
     @GetMapping("/sections/{classSectionId}/class-teacher-assignments/history")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<ClassTeacherAssignmentResponse>> getHistoryBySection(
             @PathVariable Long schoolId,
             @PathVariable Long classSectionId) {
@@ -97,6 +105,7 @@ public class ClassTeacherAssignmentController {
 
     // ASSIGNMENTS OF A TEACHER (history unless asOf is given)
     @GetMapping("/teachers/{teacherId}/class-teacher-assignments")
+    @PreAuthorize("@access.isAdmin() or @access.isTeacherSelf(#teacherId)")
     public ResponseEntity<List<ClassTeacherAssignmentResponse>> getByTeacher(
             @PathVariable Long schoolId,
             @PathVariable Long teacherId,

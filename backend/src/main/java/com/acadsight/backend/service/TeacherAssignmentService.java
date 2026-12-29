@@ -161,6 +161,8 @@ public class TeacherAssignmentService {
 
         if (!assignment.getTeacher().getId().equals(request.getTeacherProfileId())) {
             assignment.setTeacher(findActiveTeacher(schoolId, request.getTeacherProfileId()));
+        } else if (!assignment.getTeacher().getUser().isActive()) {
+            requireClosingOnly(assignment.getStartDate(), assignment.getEndDate(), request);
         }
 
         checkNoOverlap(assignment.getSubject().getId(), assignment.getClassSection().getId(),
@@ -259,6 +261,16 @@ public class TeacherAssignmentService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Teacher assignment not found with ID: " + assignmentId
                 ));
+    }
+
+    // An inactive teacher's assignment may be closed or shortened, never extended or reopened.
+    private void requireClosingOnly(LocalDate startDate, LocalDate endDate, CorrectAssignmentRequest request) {
+        boolean closes = request.getStartDate().equals(startDate)
+                && request.getEndDate() != null
+                && (endDate == null || !request.getEndDate().isAfter(endDate));
+        if (!closes) {
+            throw new InvalidRequestException("An inactive teacher's assignment can only be closed or shortened.");
+        }
     }
 
     private void validateRange(LocalDate startDate, LocalDate endDate) {

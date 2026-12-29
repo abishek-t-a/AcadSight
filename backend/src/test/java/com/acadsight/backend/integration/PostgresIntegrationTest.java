@@ -124,7 +124,7 @@ class PostgresIntegrationTest {
         assertThat(jdbc.queryForList("select name from roles order by name", String.class))
                 .containsExactly("ADMIN", "STUDENT", "TEACHER");
         assertThat(jdbc.queryForObject("select email from users", String.class)).isEqualTo("asha@example.com");
-        assertThat(jdbc.queryForObject("select password_hash from users", String.class)).startsWith("$2");
+        assertThat(jdbc.queryForObject("select password_hash from users", String.class)).startsWith("{pbkdf2-v1}");
     }
 
     @Test

@@ -46,6 +46,11 @@ public class StudentEnrollment {
     @Column(nullable = false, length = 20)
     private EnrollmentStatus status = EnrollmentStatus.ACTIVE;
 
+    // Optimistic locking: a transfer racing a withdrawal cannot overwrite it.
+    @Version
+    @Column(nullable = false)
+    private Long version;
+
     public StudentEnrollment() {
     }
 

@@ -37,6 +37,19 @@ public class User {
     @Column(nullable = false)
     private boolean active = true;
 
+    // Set for passwords chosen by someone other than the user.
+    @Column(nullable = false)
+    private boolean mustChangePassword = false;
+
+    // Sessions remember this value; bumping it revokes them.
+    @Column(nullable = false)
+    private long securityVersion = 0;
+
+    // Optimistic locking: a stale write (e.g. racing a deactivation) fails with 409.
+    @Version
+    @Column(nullable = false)
+    private Long version;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -116,5 +129,21 @@ public class User {
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    public boolean isMustChangePassword() {
+        return mustChangePassword;
+    }
+
+    public void setMustChangePassword(boolean mustChangePassword) {
+        this.mustChangePassword = mustChangePassword;
+    }
+
+    public long getSecurityVersion() {
+        return securityVersion;
+    }
+
+    public void revokeSessions() {
+        securityVersion++;
     }
 }

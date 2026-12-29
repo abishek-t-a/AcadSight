@@ -20,4 +20,10 @@ public class TransferEnrollmentRequest {
 
     public String getRollNumber() { return rollNumber; }
     public void setRollNumber(String rollNumber) { this.rollNumber = rollNumber; }
+
+    // optional; defaults to today
+    private java.time.LocalDate effectiveDate;
+
+    public java.time.LocalDate getEffectiveDate() { return effectiveDate; }
+    public void setEffectiveDate(java.time.LocalDate effectiveDate) { this.effectiveDate = effectiveDate; }
 }

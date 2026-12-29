@@ -104,8 +104,14 @@ public class StudentService {
     @Transactional
     public StudentResponse updateActiveStatus(Long schoolId, Long studentId, boolean active) {
         StudentProfile student = findStudent(schoolId, studentId);
-        student.getUser().setActive(active);
+        userService.setActive(student.getUser(), active);
         return convertToResponse(student);
+    }
+
+    // ADMIN SETS A TEMPORARY PASSWORD
+    @Transactional
+    public void resetPassword(Long schoolId, Long studentId, String temporaryPassword) {
+        userService.setTemporaryPassword(findStudent(schoolId, studentId).getUser(), temporaryPassword);
     }
 
     private School findSchool(Long schoolId) {

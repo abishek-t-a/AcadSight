@@ -4,6 +4,7 @@ import com.acadsight.backend.dto.CreateClassSectionRequest;
 import com.acadsight.backend.dto.ClassSectionResponse;
 import com.acadsight.backend.service.ClassSectionService;
 import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,6 +22,7 @@ public class ClassSectionController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ClassSectionResponse> createClassSection(
             @PathVariable Long schoolId,
             @PathVariable Long classId,
@@ -38,6 +40,7 @@ public class ClassSectionController {
     }
 
     @GetMapping("/{sectionId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
     public ResponseEntity<ClassSectionResponse> getSectionById(
             @PathVariable Long schoolId,
             @PathVariable Long classId,
@@ -47,6 +50,7 @@ public class ClassSectionController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
     public ResponseEntity<List<ClassSectionResponse>> getSectionsByClass(
             @PathVariable Long schoolId,
             @PathVariable Long classId,
